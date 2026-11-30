@@ -26,9 +26,9 @@ to a JSON file on the user's own Google Drive (see "Persistence & Google Drive s
 | Layer | Technology | Version |
 |---|---|---|
 | Build | Vite | 8.x |
-| UI | React | 18.x |
+| UI | React | 19.x |
 | Styling | Tailwind CSS | 3.x |
-| Charts | Recharts | latest |
+| Charts | Recharts | 3.x |
 | Data | JSON + localStorage (+ optional Google Drive sync) | — |
 | Runtime | Static (no server) | — |
 
@@ -40,14 +40,17 @@ to a JSON file on the user's own Google Drive (see "Persistence & Google Drive s
 landlordiq/
 ├── index.html                          # Entry HTML; title: "LandlordIQ — Property Manager"
 ├── vite.config.js                      # base: './' for static hosting
-├── .github/workflows/deploy.yml       # GitHub Pages deploy (uses GOOGLE_CLIENT_ID repo variable)
-├── .env.example                        # VITE_GOOGLE_CLIENT_ID (copy to .env.local)
+├── vitest.config.js                    # Test runner config (node environment, tests/**/*.test.js)
+├── tests/                              # Vitest tests for src/data/ (helpers.js = fake localStorage + fixed clock)
+├── .github/workflows/deploy.yml       # Lint + tests + build, then GitHub Pages deploy (uses GOOGLE_CLIENT_ID repo variable)
+├── .env.example                        # VITE_GOOGLE_CLIENT_ID, VITE_GOOGLE_API_KEY (copy to .env.local, git-ignored)
+├── private/tenants.json                # Git-ignored starting tenant list (dev import only; never commit)
 ├── tailwind.config.js                  # Content: ["./index.html","./src/**/*.{js,jsx}"]
 ├── postcss.config.js
 ├── package.json
 ├── src/
 │   ├── main.jsx                        # React root; imports ./styles/index.css
-│   ├── App.jsx                         # Top-level shell — owns activeTab + statsKey state
+│   ├── App.jsx                         # Top-level shell — owns activeTab + statsKey state; Analytics is lazy-loaded (Recharts in its own chunk)
 │   ├── styles/
 │   │   └── index.css                   # @tailwind base/components/utilities
 │   ├── data/
@@ -57,6 +60,7 @@ landlordiq/
 │   │   ├── tracking.js                 # Tracking start month (settings); hides earlier months, deletes nothing
 │   │   ├── paymentHistory.js           # Per-tenant month-by-month payment history (computed, nothing stored)
 │   │   ├── insights.js                 # Tenant insights: who pays late / in parts (computed, nothing stored)
+│   │   ├── loans.js                    # Loans given to individuals: CRUD + monthly instalment rows (payments via store.js)
 │   │   ├── attachments.js              # Photo/PDF attach helper: validate, shrink photos, upload to Drive, reference lists
 │   │   ├── currency.js                 # COP formatting + "mil" helpers (number format follows the language)
 │   │   ├── theme.js                    # Light/dark mode (per device) + chart colours per theme
@@ -79,7 +83,8 @@ landlordiq/
 │       ├── dashboard/
 │       │   ├── Dashboard.jsx           # filterStatus + refreshKey state; unit grid
 │       │   ├── FilterBar.jsx           # All / Paid / Due Soon / Overdue filter buttons
-│       │   ├── UnitCard.jsx            # Single unit card; Mark as Paid/Unpaid button
+│       │   ├── UnitCard.jsx            # Single unit card (rent rows and loan rows); Mark as Paid/Unpaid button
+│       │   ├── ManageLoans.jsx         # Collapsible table + form: add / edit / settle / reactivate / delete loans
 │       │   └── EditableDate.jsx        # Click-to-edit date (plain text until clicked)
 │       └── analytics/
 │           ├── Analytics.jsx           # Orchestrator; reads getFinancials() from src/data/financials.js
@@ -91,11 +96,8 @@ landlordiq/
 │           ├── TaxPayments.jsx         # Annual property tax: record/list/delete payments
 │           ├── PaymentHistory.jsx      # Pick a tenant: every month owed, payments received, days early/late
 │           └── TenantInsights.jsx      # Table: flagged tenants (button shows all); flags under the tenant name
-└── landlordiq-demo/
-    └── plans/
-        ├── 01-architecture-overview.md
-        ├── 02-implementation-checklist.md
-        └── 03-cost-considerations.md
+
+(Outside this repo, in the parent folder: landlordiq-demo/plans/ — architecture, checklist and cost notes.)
 ```
 
 ---
@@ -296,6 +298,44 @@ separately. They belong to the apartment, so they stay when tenants change (`upd
 Edited in Manage Units → Edit (under the address), shown under the address in that table and at the bottom of the tile
 (vacant tiles too). Contract renewals, contract ids and shared utility contract numbers are **not** built.
 
+### Loans (money lent to individuals)
+
+`src/data/loans.js` + `dashboard/ManageLoans.jsx` (collapsible "Loans Given" section at the bottom of the Dashboard, under Manage Units).
+A loan is **not** a rental unit: it has no tenancy, address or move-out. Stored in store key `"landlordiq_loans"`
+(`loans` in `store.js`, an array, so it syncs to Drive and merges by `id`):
+
+```js
+{
+  id: string,             // "L<timestamp>-<random>"
+  borrowerName: string,
+  phone: string,
+  principalAmount: number,  // capital lent, COP
+  monthlyAmount: number,    // monthly interest / instalment, COP; 0 = zero-interest loan
+  dueDay: number,           // 1–31; 30 or more = last day of the month
+  startDate: "YYYY-MM-DD",  // defaults to today; months before it do not show the loan
+  capitalDueDate: "YYYY-MM-DD" | "",  // optional lump-sum repayment of the capital
+  note: string,
+  status: 'active' | 'settled'
+}
+```
+
+- **Rows on the dashboard:** `getLoanRowsForMonth(month)` returns one row per *active* loan, shaped like a `getAllTenants()` row
+  (`isLoan: true`, `address` and `tenantName` = borrower, `rentAmount` = amount owed that month, `paymentLog`, `amountPaid`,
+  `balance`, `dueDate`, `status` via `getStatusForTenant`, plus `isCapitalMonth`, `principalAmount`, `monthlyAmount`,
+  `priorArrears`, `priorUnpaidMonths`, `totalOwed`). `Dashboard.jsx` merges them with the rent rows and sorts them together,
+  so a loan tile uses the same colours, filters and part-payment panel as a rent tile and shows a "Loan" badge.
+- **Amount owed:** `monthlyAmount` each month; in the month of `capitalDueDate` it is `principalAmount + monthlyAmount`.
+  A month owing 0 counts as paid. `settleLoan` (capital fully repaid) removes the loan from the dashboard; `reactivateLoan`
+  brings it back.
+- **Payments:** stored in the same `landlordiq_payments` overrides as rent, under key `"<YYYY-MM>:loan:<id>"` with the same
+  value shape (`paid`, `paidDate`, `dueDate?`, `payments[]`, `balanceDue?`). Functions mirror the rent ones:
+  `setLoanPaymentStatus`, `recordLoanPartialPayment` (applies to the oldest unpaid prior month first, then the current one),
+  `setLoanPaidDate`, `setLoanDueDate`, `setLoanBalanceDueDate`. Marking a loan paid also marks its prior unpaid months paid.
+- **Not part of rent figures:** loans are **not** counted in `getSummaryStats`, `getFinancials`/KPIs, tenant insights or payment
+  history, and cannot be waived or moved out. Amounts are typed in COP mil in the form (`milToAmount`).
+- `deleteLoan` also removes the loan's `"<month>:loan:<id>"` payment overrides. A part payment is capped at the month's amount
+  owed (`getLoanTargetAmount`: instalment, or capital + instalment in the capital-due month), so the capital can be paid in parts.
+
 ### Tenant insights (pays late / pays in parts)
 
 `src/data/insights.js` works out, from payments already stored, how each tenant has paid. **Nothing new is stored** and it
@@ -421,6 +461,8 @@ tenants.js (module)
 
 ```bash
 npm run dev       # Start Vite dev server at http://localhost:5173
+npm run lint      # oxlint (0 warnings expected)
+npm test          # Vitest: data-layer tests in tests/ (also run by the deploy workflow)
 npm run build     # Produce static dist/ folder (zero errors expected)
 npx vite preview  # Serve the production build locally
 ```
@@ -430,4 +472,4 @@ npx vite preview  # Serve the production build locally
 ## Plans
 
 Architecture, implementation checklist, and cost considerations are in
-`landlordiq-demo/plans/`. Read these before proposing structural changes.
+`../landlordiq-demo/plans/` (a sibling folder of this project, not part of the repo). Read these before proposing structural changes.

@@ -22,6 +22,16 @@ The two flags at the top switch the app between English and Spanish. The choice 
 device only, so each person can use their own language while sharing the same data. Names and notes you
 type are never translated.
 
+## Loans
+
+Money you have lent to individuals can be tracked next to the rent tiles. Open the **Loans Given** section at the bottom of the
+Dashboard and add the borrower, the capital (COP mil), the monthly interest or instalment (0 for a zero-interest loan), the
+due day, the start date and, optionally, a date the capital is due back. Each active loan shows as a tile with a
+**Loan** badge for every month from its start date, with the same Paid / Due soon / Overdue colours and part-payment panel
+as rent. In the month the capital is due, the tile asks for capital plus that month's instalment. Press **Capital Repaid** when the
+capital has been repaid to remove the tile (it can be reactivated). Loans sync to Google Drive with everything else, but
+they are **not** included in the rent totals, financial charts or tenant insights.
+
 ## Tenant insights
 
 The **Analytics** tab ends with a *Tenant insights* table that lists only the tenants who need watching (press

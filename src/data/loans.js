@@ -151,7 +151,7 @@ export function updateLoan(id, patch) {
 }
 
 /**
- * Deletes a loan by ID.
+ * Deletes a loan by ID, together with its stored monthly payment records.
  *
  * @param {string} id
  */
@@ -160,6 +160,10 @@ export function deleteLoan(id) {
     'loans',
     getLoans().filter((l) => l.id !== id),
   )
+  const overrides = getData('payments')
+  const suffix = `:loan:${id}`
+  const kept = Object.fromEntries(Object.entries(overrides).filter(([key]) => !key.endsWith(suffix)))
+  if (Object.keys(kept).length !== Object.keys(overrides).length) setData('payments', kept)
 }
 
 /**
@@ -208,6 +212,12 @@ function loanPaymentEntries(override) {
     return [...override.payments].sort((a, b) => (a.date ?? '').localeCompare(b.date ?? ''))
   }
   return override?.amountPaid > 0 ? [{ id: 'legacy', amount: override.amountPaid, date: null }] : []
+}
+
+/** Amount owed for a loan in a month: the instalment, plus the capital in the capital-due month. */
+function getLoanTargetAmount(loan, monthKey) {
+  const isCapitalMonth = Boolean(loan.capitalDueDate && loan.capitalDueDate.slice(0, 7) === monthKey)
+  return isCapitalMonth ? loan.principalAmount + (loan.monthlyAmount ?? 0) : (loan.monthlyAmount ?? 0)
 }
 
 /**
@@ -372,13 +382,13 @@ function recordSingleLoanPayment(overrides, id, amount, monthKey, date, balanceD
   const loan = loans.find((l) => l.id === id)
   if (!loan) return
 
-  const monthlyAmount = loan.monthlyAmount
+  const targetAmount = getLoanTargetAmount(loan, monthKey)
   const stored = readLoanPayment(overrides, id, monthKey) ?? { paid: false, paidDate: null }
   const earlier = loanPaymentEntries(stored).map((p) =>
     p.id === 'legacy' ? { ...p, id: `legacy-${monthKey}` } : p,
   )
-  const currentPaid = stored.paid ? monthlyAmount : earlier.reduce((sum, p) => sum + p.amount, 0)
-  const newTotal = Math.min(monthlyAmount, currentPaid + amount)
+  const currentPaid = stored.paid ? targetAmount : earlier.reduce((sum, p) => sum + p.amount, 0)
+  const newTotal = Math.min(targetAmount, currentPaid + amount)
   const actualAdded = newTotal - currentPaid
 
   if (actualAdded <= 0 && stored.paid) return
@@ -390,7 +400,7 @@ function recordSingleLoanPayment(overrides, id, amount, monthKey, date, balanceD
   }
   const payments = [...earlier, entry]
 
-  if (newTotal >= monthlyAmount) {
+  if (newTotal >= targetAmount) {
     overrides[loanPaymentKey(id, monthKey)] = { ...stored, payments, paid: true, paidDate: date }
   } else {
     const due = balanceDueDate || stored.balanceDue

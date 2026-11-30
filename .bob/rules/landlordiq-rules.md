@@ -12,7 +12,7 @@ This document standardises how Bob must behave when working on the **LandlordIQ*
 
 ### 2. Currency Formatting
 - **All monetary values are Colombian pesos (COP).**
-- Always format through `formatCurrency()` / `formatCurrencyCompact()` from `src/data/currency.js` (whole pesos, no decimals) across all UI elements, tooltips, tables, charts, and summaries. Never inline `Intl.NumberFormat` or hardcode a currency symbol.
+- Always format through `formatCurrency()`, `formatMil()` or `formatCurrencyMil()` from `src/data/currency.js` (whole pesos, or COP mil for large totals) across all UI elements, tooltips, tables, charts, and summaries. Never inline `Intl.NumberFormat` or hardcode a currency symbol.
 
 ### 3. Status Colours
 - **Status colours must strictly follow the defined palette:**
@@ -41,4 +41,4 @@ This document standardises how Bob must behave when working on the **LandlordIQ*
 
 ### 6. Data Architecture & Separation of Concerns
 - **All data transformations must live in `/src/data/`, not inside components.**
-- Components are purely presentation layers. Calculations, filtering, aggregations, and `localStorage` interactions must reside in data modules (`src/data/tenants.js`, `src/data/financials.js`).
+- Components are purely presentation layers. Calculations, filtering, aggregations, and `localStorage` interactions must reside in data modules (`src/data/tenants.js`, `financials.js`, `loans.js`, `store.js`, …). Only `store.js` touches `localStorage`.

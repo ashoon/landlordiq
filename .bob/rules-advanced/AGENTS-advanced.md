@@ -9,28 +9,32 @@ refactoring, and non-standard tooling tasks.
 
 | Observation | Why it is not a problem |
 |---|---|
-| `dist/assets/index-*.js` ~640 KB | Recharts + D3 bundled monolithically; acceptable for a static demo |
+| Two JS chunks in `dist/assets/` (`index-*.js` ~341 KB, `Analytics-*.js` ~406 KB) | `<Analytics>` is lazy-loaded in `App.jsx`, so Recharts only loads on the Analytics tab |
 | `fsevents` install-scripts warning | macOS file-watcher; benign |
-| `npm` version advisory (12.x available) | Not relevant to the app |
+| `npm` version advisory | Not relevant to the app |
 | `void refreshKey` in SummaryStrip | Intentional; suppresses linter unused-var warning on a prop used only for re-render triggering |
 
 ## Performance Notes
 
-- `getAllTenants()` reads `localStorage` on every call — no caching. Intentional for correctness.
-  At 28 units this is negligible. If the unit count grew to thousands, memoise with a version counter.
-- Charts are not lazy-loaded. For a demo this is fine. For production, use `React.lazy()` + `Suspense`
-  around `<Analytics>` to defer loading Recharts until the analytics tab is first opened.
+- `getAllTenants()` reads the in-memory store cache (`store.js`) on every call — no module-level caching of derived data.
+  Intentional for correctness. At ~26 units plus loans this is negligible.
+- `insights.js` and `paymentHistory.js` call `getAllTenants()` once per tracked month (up to 6 for insights); keep it that way
+  rather than caching.
+- `<Analytics>` is lazy-loaded (`React.lazy` + `Suspense` in `App.jsx`); Recharts lives in its own chunk.
 
 ## Debugging Tips
 
-- Payment overrides: open DevTools → Application → localStorage → `landlordiq_payments`
-- To reset all overrides: `localStorage.removeItem('landlordiq_payments')` in the console
-- To simulate a different "today" for status testing: temporarily override `new Date()` in `tenants.js`
+- Data lives in `localStorage` under `landlordiq_<name>` (`settings`, `units`, `tenancies`, `payments`, `expenses`, `taxes`,
+  `loans`). Open DevTools → Application → localStorage. Only `store.js` may write to it from code.
+- Sync state: `landlordiq_drive_meta` (connected, fileId, dirty, …) and `landlordiq_drive_base` (last synced copy). Neither is uploaded.
+- A merge saves this device's data first under `landlordiq_local_backup`.
+- To simulate a different "today" for status testing: temporarily override `new Date()` in `tenants.js`.
+- Tests live in `tests/`. `freshApp()` in `tests/helpers.js` loads the data modules with an empty fake `localStorage` and a
+  frozen clock (Monday 15 June 2026), so status and lateness results never depend on the real date. Drive upload code
+  (`driveSync.js`, attachments) is not covered.
 
 ## Extension Points
 
-If the project grows beyond the demo:
-- **Backend**: swap `tenants.json` import for a `fetch()` call in `getAllTenants()`; the component layer is unchanged
-- **Auth**: wrap `App.jsx` with a guard component; no other changes needed
-- **Routing**: replace the `activeTab` state with `react-router-dom` — one refactor in `App.jsx`
-- **More units**: the grid is CSS-grid responsive; no layout changes needed
+- **Backend:** the data layer is `store.js` (+ `driveSync.js`); a server would replace those, not the components.
+- **Routing:** tabs already use hash routing in `App.jsx` (`#/analytics`); `vite.config.js` has `base: './'` for GitHub Pages.
+- **More units:** the grid is CSS-grid responsive; no layout changes needed.

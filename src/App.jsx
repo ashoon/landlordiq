@@ -1,15 +1,17 @@
-import { useState, useEffect, useSyncExternalStore } from 'react'
+import { lazy, Suspense, useState, useEffect, useSyncExternalStore } from 'react'
 import Header from './components/layout/Header.jsx'
 import SummaryStrip from './components/layout/SummaryStrip.jsx'
 import Dashboard from './components/dashboard/Dashboard.jsx'
-import Analytics from './components/analytics/Analytics.jsx'
 import SyncBanner from './components/layout/SyncBanner.jsx'
 import { getMonthKey, importSeedUnits } from './data/tenants.js'
 import { subscribe } from './data/store.js'
 import { initDriveSync } from './data/driveSync.js'
 import { ensureTrackingStart } from './data/tracking.js'
-import { getLanguage, subscribeLanguage } from './data/i18n.js'
+import { getLanguage, subscribeLanguage, t } from './data/i18n.js'
 import { getTheme, subscribeTheme } from './data/theme.js'
+
+// Loaded on first visit to the Analytics tab so Recharts stays out of the main bundle
+const Analytics = lazy(() => import('./components/analytics/Analytics.jsx'))
 
 // Hash routing (#/analytics) so deep links and refreshes work on static hosts such as GitHub Pages
 function getTabFromPath() {
@@ -84,7 +86,9 @@ export default function App() {
             onStatsChange={() => setStatsKey((k) => k + 1)}
           />
         ) : (
-          <Analytics refreshKey={statsKey} month={selectedMonth} />
+          <Suspense fallback={<p className="p-4 text-sm text-gray-500">{t('Loading...')}</p>}>
+            <Analytics refreshKey={statsKey} month={selectedMonth} />
+          </Suspense>
         )}
       </main>
     </div>
