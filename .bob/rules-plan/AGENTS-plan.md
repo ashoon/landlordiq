@@ -19,7 +19,7 @@ Extends the root `AGENTS.md` with guidance specific to planning and architecture
 The original implementation steps (dashboard, analytics, polish) are done. Since then the app gained: Drive sync with
 three-way merge and shared files, tenant turnover, part payments, waivers, notes, attachments, loans, tenant insights,
 payment history, dark mode and Spanish. Finished and planned work is described in `AGENTS.md` and
-`tenant-insights-plan.md`. Possible later work: tests for `driveSync.js`, splitting `tenants.js` / `driveSync.js`,
+`tenant-insights-plan.md`. Possible later work: splitting `tenants.js` / `driveSync.js`,
 maintenance per tenant, a free-text note per tenant.
 
 ## Decision Log

@@ -63,6 +63,6 @@ Do not add module-level caching of derived data to `tenants.js` — the read-on-
 ```bash
 npm run dev       # http://localhost:5173
 npm run lint      # oxlint — must report 0 warnings
-npm test          # Vitest (tests/): run after changing anything in src/data/; add a test for new rules
+npm test          # Vitest (tests/): run after changing anything in src/data/ (including Drive sync); add a test for new rules
 npm run build     # dist/ — verify zero errors before committing
 ```

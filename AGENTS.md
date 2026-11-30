@@ -41,7 +41,7 @@ landlordiq/
 ├── index.html                          # Entry HTML; title: "LandlordIQ — Property Manager"
 ├── vite.config.js                      # base: './' for static hosting
 ├── vitest.config.js                    # Test runner config (node environment, tests/**/*.test.js)
-├── tests/                              # Vitest tests for src/data/ (helpers.js = fake localStorage + fixed clock)
+├── tests/                              # Vitest tests for src/data/ (helpers.js = fake localStorage + fixed clock; drive-helpers.js = fake Google Drive)
 ├── .github/workflows/deploy.yml       # Lint + tests + build, then GitHub Pages deploy (uses GOOGLE_CLIENT_ID repo variable)
 ├── .env.example                        # VITE_GOOGLE_CLIENT_ID, VITE_GOOGLE_API_KEY (copy to .env.local, git-ignored)
 ├── private/tenants.json                # Git-ignored starting tenant list (dev import only; never commit)
@@ -462,7 +462,7 @@ tenants.js (module)
 ```bash
 npm run dev       # Start Vite dev server at http://localhost:5173
 npm run lint      # oxlint (0 warnings expected)
-npm test          # Vitest: data-layer tests in tests/ (also run by the deploy workflow)
+npm test          # Vitest: data-layer and Drive-sync tests in tests/ (also run by the deploy workflow)
 npm run build     # Produce static dist/ folder (zero errors expected)
 npx vite preview  # Serve the production build locally
 ```

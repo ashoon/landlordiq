@@ -30,8 +30,10 @@ refactoring, and non-standard tooling tasks.
 - A merge saves this device's data first under `landlordiq_local_backup`.
 - To simulate a different "today" for status testing: temporarily override `new Date()` in `tenants.js`.
 - Tests live in `tests/`. `freshApp()` in `tests/helpers.js` loads the data modules with an empty fake `localStorage` and a
-  frozen clock (Monday 15 June 2026), so status and lateness results never depend on the real date. Drive upload code
-  (`driveSync.js`, attachments) is not covered.
+  frozen clock (Monday 15 June 2026), so status and lateness results never depend on the real date.
+- Drive sync tests use `freshDrive()` in `tests/drive-helpers.js`: the real `driveSync.js` runs against an in-memory fake of
+  Google sign-in and the Drive v3 API (`createFakeDrive()`: folders, files, versions, checksums, move, trash, injected
+  failures). Pass the same `storage` and `drive` to a second `freshDrive()` to simulate a page reload or another device.
 
 ## Extension Points
 

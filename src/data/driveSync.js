@@ -636,8 +636,9 @@ async function reconcile() {
   if (!file) file = await findFile()
 
   if (!file) {
+    const stamp = changeCounter
     const snapshot = exportAll()
-    markSynced(await createFile(snapshot), changeCounter, snapshot)
+    markSynced(await createFile(snapshot), stamp, snapshot)
     return
   }
   // Moving the file bumps its Drive version, so judge "unchanged" by the version seen before the move.
@@ -646,16 +647,17 @@ async function reconcile() {
   if (!meta.shared) file = await moveIntoFolder(file)
 
   const remote = await downloadFile(file.id)
+  const stamp = changeCounter // edits made while an upload below is running must stay "unsynced"
   const local = exportAll()
   const sameFile = meta.fileId === file.id
   const remoteUnchanged = sameFile && meta.version === versionBeforeMove
 
-  if (stable(remote) === stable(fillData(local))) markSynced(file, changeCounter, remote)
+  if (stable(remote) === stable(fillData(local))) markSynced(file, stamp, remote)
   else if (isEmpty(local)) adoptRemote(file, remote)
   else if (isEmpty(remote)) {
-    markSynced({ id: file.id, ...(await updateFile(file.id, local)) }, changeCounter, local)
+    markSynced({ id: file.id, ...(await updateFile(file.id, local)) }, stamp, local)
   } else if (sameFile && meta.dirty && remoteUnchanged) {
-    markSynced({ id: file.id, ...(await updateFile(file.id, local)) }, changeCounter, local)
+    markSynced({ id: file.id, ...(await updateFile(file.id, local)) }, stamp, local)
   } else if (sameFile && !meta.dirty) adoptRemote(file, remote)
   else await mergeWithRemote(file)
 }

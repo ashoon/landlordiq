@@ -3,7 +3,7 @@ import { vi } from 'vitest'
 /** Monday 15 June 2026, midday. Fixed so status / lateness results never depend on the real date. */
 export const TODAY = '2026-06-15T12:00:00'
 
-function fakeStorage() {
+export function fakeStorage() {
   const mem = {}
   return {
     getItem: (k) => (k in mem ? mem[k] : null),
