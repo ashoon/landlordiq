@@ -230,6 +230,7 @@ export default {
   'Add Expense': 'Agregar gasto',
   'Choose a category.': 'Elige una categoría.',
   'Amount must be greater than 0.': 'El monto debe ser mayor que 0.',
+  "Amount can't be more than COP 10 million.": 'El monto no puede superar COP 10 millones.',
   'Annual Property Tax': 'Impuesto predial anual',
   'Paid once a year. Counted as an expense in the month it was paid.':
     'Se paga una vez al año. Cuenta como gasto en el mes en que se pagó.',

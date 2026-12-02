@@ -202,6 +202,7 @@ The old Monthly Costs table was removed; the analytics row is now the maintenanc
 store key `"landlordiq_expenses"` (`[{ id, month: "YYYY-MM", category, amount, note }]`) and are the **only source** of
 maintenance costs: `getFinancials()` totals them by category for each exact month (`addExpense`, `deleteExpense`,
 `getExpenses`, `validateExpense`, `EXPENSE_CATEGORIES` in `financials.js`). Pie and KPIs therefore update.
+A single expense is capped at COP 10 million (`MAX_EXPENSE_AMOUNT`, checked by `validateExpense`; the form input also has `max`). Already saved larger entries are left alone.
 Categories (in this order, General Repairs first/default): General Repairs, Plumbing, Electrical, Other (HVAC and Appliances were removed; old
 entries in those categories are ignored). There are no sample costs; management fee and insurance no longer exist.
 Each entry may also be linked to a unit: `unitId` plus the `address` it had when logged (both omitted when not linked). The

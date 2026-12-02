@@ -161,6 +161,8 @@ describe('maintenance and tax records', () => {
     const { financials } = app
     expect(financials.validateExpense({ category: 'Nope', amount: 5 })).toMatch(/category/)
     expect(financials.validateExpense({ category: 'Plumbing', amount: 0 })).toMatch(/Amount/)
+    expect(financials.validateExpense({ category: 'Plumbing', amount: 10_000_000 })).toBeNull()
+    expect(financials.validateExpense({ category: 'Plumbing', amount: 10_000_001 })).toMatch(/10 million/)
     financials.addExpense(MONTH, { category: 'Plumbing', amount: 120000 })
     financials.addExpense(MONTH, { category: 'Plumbing', amount: 80000 })
     financials.addExpense(MONTH, { category: 'Electrical', amount: 50000 })

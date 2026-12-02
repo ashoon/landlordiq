@@ -5,6 +5,7 @@ import {
   getExpenseUnitOptions,
   getExpenseAddress,
   validateExpense,
+  MAX_EXPENSE_AMOUNT,
   addExpense,
   deleteExpense,
   addExpenseFile,
@@ -137,6 +138,7 @@ export default function MaintenanceExpenses({ month, onChange }) {
             className={`mt-1 ${inputCls}`}
             type="number"
             min="0"
+            max={MAX_EXPENSE_AMOUNT / 1000}
             step="any"
             value={form.amount}
             onChange={setField('amount')}

@@ -7,6 +7,9 @@ import { withAttachment, withoutAttachment, trashAttachments, trashAttachment } 
 /** Maintenance categories offered when logging an expense (the pie chart's slices). */
 export const EXPENSE_CATEGORIES = ['General Repairs', 'Plumbing', 'Electrical', 'Other']
 
+/** Largest single maintenance expense accepted, in whole pesos (COP 10 million). */
+export const MAX_EXPENSE_AMOUNT = 10_000_000
+
 function readExpenses() {
   return getData('expenses')
 }
@@ -35,6 +38,7 @@ export function validateExpense(fields) {
   if (!EXPENSE_CATEGORIES.includes(fields.category)) return t('Choose a category.')
   const amount = Number(fields.amount)
   if (!Number.isFinite(amount) || amount <= 0) return t('Amount must be greater than 0.')
+  if (amount > MAX_EXPENSE_AMOUNT) return t("Amount can't be more than COP 10 million.")
   return null
 }
 
