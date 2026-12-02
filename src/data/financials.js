@@ -10,6 +10,9 @@ export const EXPENSE_CATEGORIES = ['General Repairs', 'Plumbing', 'Electrical', 
 /** Largest single maintenance expense accepted, in whole pesos (COP 10 million). */
 export const MAX_EXPENSE_AMOUNT = 10_000_000
 
+/** Largest annual tax payment accepted, in whole pesos (COP 12 million). */
+export const MAX_TAX_AMOUNT = 12_000_000
+
 function readExpenses() {
   return getData('expenses')
 }
@@ -204,6 +207,7 @@ export function validateTaxPayment(fields) {
   const amount = Number(fields.amount)
   if (!Number.isInteger(year) || year < 2000 || year > 2100) return t('Enter a valid tax year.')
   if (!Number.isFinite(amount) || amount <= 0) return t('Amount must be greater than 0.')
+  if (amount > MAX_TAX_AMOUNT) return t("Amount can't be more than COP 12 million.")
   if (!fields.paidDate) return t('Date paid is required.')
   if (readTaxes().some((t) => t.year === year)) {
     return t('A {year} tax payment is already recorded. Delete it first to replace it.', { year })

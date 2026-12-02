@@ -177,6 +177,8 @@ describe('maintenance and tax records', () => {
   it('allows one tax payment per year and counts it in the month it was paid', () => {
     const { financials } = app
     expect(financials.validateTaxPayment({ year: 2026, amount: 900000, paidDate: '2026-06-10' })).toBeNull()
+    expect(financials.validateTaxPayment({ year: 2026, amount: 12_000_000, paidDate: '2026-06-10' })).toBeNull()
+    expect(financials.validateTaxPayment({ year: 2026, amount: 12_000_001, paidDate: '2026-06-10' })).toMatch(/12 million/)
     financials.addTaxPayment({ year: 2026, amount: 900000, paidDate: '2026-06-10' })
     expect(financials.validateTaxPayment({ year: 2026, amount: 1, paidDate: '2026-06-11' })).toMatch(/already recorded/)
     expect(financials.getFinancials(MONTH).selected.propertyTax).toBe(900000)

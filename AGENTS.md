@@ -218,7 +218,8 @@ pie chart or KPIs (those still total by category and month). Existing expenses s
 one payment per tax year (`validateTaxPayment`), stored in store key `"landlordiq_taxes"`
 (`[{ id, year, amount, paidDate, note }]`). `getFinancials()` sets each month's `propertyTax` to the tax
 paid in that calendar month (cash basis, `taxPaidIn`) — zero in all other months — so the payment month's NOI
-absorbs the full amount. Helpers: `getTaxPayments`, `addTaxPayment`, `deleteTaxPayment`.
+absorbs the full amount. Helpers: `getTaxPayments`, `addTaxPayment`, `deleteTaxPayment`. A tax payment is capped at COP 12 million
+(`MAX_TAX_AMOUNT`, checked by `validateTaxPayment`; the form input also has `max`).
 
 ### Amount entry in COP mil
 

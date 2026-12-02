@@ -2,6 +2,7 @@ import { useState } from 'react'
 import {
   getTaxPayments,
   validateTaxPayment,
+  MAX_TAX_AMOUNT,
   addTaxPayment,
   deleteTaxPayment,
   addTaxFile,
@@ -70,6 +71,7 @@ export default function TaxPayments({ onChange }) {
             className={`mt-1 ${inputCls}`}
             type="number"
             min="0"
+            max={MAX_TAX_AMOUNT / 1000}
             step="any"
             value={form.amount}
             onChange={setField('amount')}
